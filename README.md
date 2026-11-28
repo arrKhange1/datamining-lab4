@@ -1,4 +1,4 @@
-# dataminin-lab4
+# datamining-lab4
 
 Лабораторная работа 4: предварительная обработка веб-данных  
 Scrapy + Playwright, pipelines (очистка / валидация / дедуп), CLI.
