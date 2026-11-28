@@ -35,3 +35,10 @@ python run_spider.py --spider ecommerce --output output/prices.json
 - `webscraper/pipelines.py` — Cleaning / Validation / Duplication
 - `run_spider.py` — CLI (`--spider`, `--keywords`, `--output`, …)
 - retry для 429/5xx в `settings.py`
+
+## Проверка результата
+
+```bash
+python -c "import json; print(len(json.load(open('output/news.json'))))"
+wc -l output/prices.csv
+```
