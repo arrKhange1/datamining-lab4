@@ -1,6 +1,8 @@
-"""EcommerceSpider — каталог товаров через Playwright (books.toscrape.com)."""
+"""EcommerceSpider — реальный магазин Steam (Playwright, динамический каталог)."""
 
 from __future__ import annotations
+
+from urllib.parse import quote_plus
 
 import scrapy
 from scrapy_playwright.page import PageMethod
@@ -8,9 +10,13 @@ from scrapy_playwright.page import PageMethod
 from webscraper.items import ProductItem
 
 
+def _abort_heavy(request) -> bool:
+    return request.resource_type in {"image", "media", "font"}
+
+
 class EcommerceSpider(scrapy.Spider):
     name = "ecommerce"
-    allowed_domains = ["books.toscrape.com"]
+    allowed_domains = ["store.steampowered.com", "steampowered.com"]
 
     custom_settings = {
         "DOWNLOAD_HANDLERS": {
@@ -19,71 +25,96 @@ class EcommerceSpider(scrapy.Spider):
         },
         "PLAYWRIGHT_BROWSER_TYPE": "chromium",
         "PLAYWRIGHT_LAUNCH_OPTIONS": {"headless": True},
-        # books.toscrape robots может ограничивать — для учебной лабы отключаем
+        "PLAYWRIGHT_DEFAULT_NAVIGATION_TIMEOUT": 60_000,
+        "PLAYWRIGHT_ABORT_REQUEST": _abort_heavy,
         "ROBOTSTXT_OBEY": False,
-        "CONCURRENT_REQUESTS": 4,
-        "DOWNLOAD_DELAY": 0.25,
+        "CONCURRENT_REQUESTS": 1,
+        "DOWNLOAD_DELAY": 1.0,
         "CLOSESPIDER_ITEMCOUNT": 120,
+        "RETRY_TIMES": 2,
     }
 
-    def __init__(self, stores="", *args, **kwargs):
+    def __init__(self, keywords=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.stores = [s.strip() for s in stores.split(",") if s.strip()] if stores else ["books.toscrape.com"]
+        self.keywords = (
+            [k.strip().lower() for k in keywords.split(",") if k.strip()]
+            if keywords
+            else []
+        )
+        self._max_pages = 8  # ~25 игр на странице → ≥100
 
     def start_requests(self):
-        yield scrapy.Request(
-            "https://books.toscrape.com/",
+        # все страницы сразу — не зависим от цепочки после таймаута
+        for page in range(1, self._max_pages + 1):
+            yield self._page_request(page)
+
+    async def start(self):
+        for request in self.start_requests():
+            yield request
+
+    def _page_request(self, page: int):
+        url = f"https://store.steampowered.com/search/?category1=998&page={page}"
+        if self.keywords:
+            # поиск Steam по словам; клиентский фильтр ниже — OR по title
+            url += f"&term={quote_plus(' '.join(self.keywords))}"
+        return scrapy.Request(
+            url,
             meta={
                 "playwright": True,
+                "playwright_page_goto_kwargs": {
+                    "wait_until": "domcontentloaded",
+                    "timeout": 60_000,
+                },
                 "playwright_page_methods": [
-                    PageMethod("wait_for_selector", "article.product_pod"),
-                    PageMethod("wait_for_timeout", 300),
+                    PageMethod("wait_for_selector", "a.search_result_row", timeout=30_000),
                 ],
+                "steam_page": page,
             },
             callback=self.parse,
             errback=self.errback,
+            dont_filter=True,
         )
-
-    async def start(self):
-        # Scrapy 2.13+: start() вместо start_requests; в 2.20 start_requests уже не зовут
-        for request in self.start_requests():
-            yield request
 
     def errback(self, failure):
         self.logger.error("Request failed: %s", failure)
 
     def parse(self, response):
-        for product in response.css("article.product_pod"):
-            title = product.css("h3 a::attr(title)").get() or product.css("h3 a::text").get()
-            href = product.css("h3 a::attr(href)").get()
-            url = response.urljoin(href) if href else None
-            price = product.css("p.price_color::text").re_first(r"[\d.]+")
-            rating_cls = product.css("p.star-rating::attr(class)").get() or ""
-            rating = ""
-            for token in rating_cls.split():
-                if token.lower() in {"one", "two", "three", "four", "five"}:
-                    rating = token.lower()
-                    break
+        page = response.meta.get("steam_page", 1)
 
-            store = self.stores[0] if self.stores else "books.toscrape.com"
+        rows = response.css("a.search_result_row")
+        if not rows:
+            self.logger.warning("No products on page %s (%s)", page, response.url)
+            return
+
+        for row in rows:
+            title = row.css("span.title::text").get()
+            url = row.attrib.get("href")
+            price_el = row.css(".discount_final_price::text, .search_price::text").getall()
+            price = " ".join(p.strip() for p in price_el if p.strip()) or ""
+
+            rating = ""
+            summary = row.css(".search_review_summary")
+            if summary:
+                classes = summary.attrib.get("class", "")
+                for token in classes.split():
+                    if token in {"positive", "mixed", "negative"}:
+                        rating = token
+                        break
+                tip = summary.attrib.get("data-tooltip-html") or ""
+                if tip and not rating:
+                    rating = tip.split("<br>")[0].strip()
+
+            if not title or not url:
+                continue
+
+            title = title.strip()
+            if self.keywords and not any(k in title.lower() for k in self.keywords):
+                continue
+
             yield ProductItem(
                 title=title,
                 price=price,
                 rating=rating,
-                url=url,
-                store=store,
-            )
-
-        next_page = response.css("li.next a::attr(href)").get()
-        if next_page:
-            yield response.follow(
-                next_page,
-                meta={
-                    "playwright": True,
-                    "playwright_page_methods": [
-                        PageMethod("wait_for_selector", "article.product_pod"),
-                    ],
-                },
-                callback=self.parse,
-                errback=self.errback,
+                url=url.split("?")[0],
+                store="steampowered.com",
             )

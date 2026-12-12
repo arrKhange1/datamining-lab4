@@ -17,28 +17,23 @@ playwright install chromium
 Новости (SSR, ≥100 записей):
 
 ```bash
-python run_spider.py --spider news --keywords "life,love" --output output/news.json
+python run_spider.py --spider news --keywords "python,linux" --output output/news.json
 python run_spider.py --spider news --output output/news.csv
 ```
 
 Товары (Playwright, ≥100 записей):
 
 ```bash
-python run_spider.py --spider ecommerce --stores "books.toscrape.com" --output output/prices.csv
-python run_spider.py --spider ecommerce --output output/prices.json
+python run_spider.py --spider ecommerce --output output/prices.csv
+python run_spider.py --spider ecommerce --keywords "rpg,indie" --output output/prices.json
 ```
 
 ## Что внутри
 
-- `webscraper/spiders/news.py` — NewsSpider (SSR)
-- `webscraper/spiders/ecommerce.py` — EcommerceSpider (Playwright)
+- `webscraper/spiders/news.py` — NewsSpider (SSR, habr.com)
+- `webscraper/spiders/ecommerce.py` — EcommerceSpider (Playwright, store.steampowered.com)
 - `webscraper/pipelines.py` — Cleaning / Validation / Duplication
 - `run_spider.py` — CLI (`--spider`, `--keywords`, `--output`, …)
 - retry для 429/5xx в `settings.py`
 
-## Проверка результата
 
-```bash
-python -c "import json; print(len(json.load(open('output/news.json'))))"
-wc -l output/prices.csv
-```

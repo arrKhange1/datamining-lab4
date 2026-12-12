@@ -16,7 +16,7 @@ class CleaningPipeline:
             if not value:
                 continue
             text = ftfy.fix_text(str(value)).strip()
-            # lower для нормализации (как в лекции)
+            # lower для нормализации 
             if field in ("title", "summary"):
                 text = text.lower()
             adapter[field] = text

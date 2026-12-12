@@ -23,11 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--keywords",
-        help="Keywords for news spider (comma-separated)",
-    )
-    parser.add_argument(
-        "--stores",
-        help="Stores for ecommerce (comma-separated)",
+        help="Keywords for news/ecommerce (comma-separated)",
     )
     parser.add_argument(
         "--output",
@@ -83,10 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         from webscraper.spiders.ecommerce import EcommerceSpider
 
-        process.crawl(
-            EcommerceSpider,
-            stores=args.stores or "",
-        )
+        process.crawl(EcommerceSpider, keywords=args.keywords)
 
     process.start()
     if not out.exists():
