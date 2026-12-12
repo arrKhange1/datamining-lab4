@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import json
 import sys
 from pathlib import Path
 
@@ -45,10 +47,28 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def count_records(path: Path) -> int:
+    if not path.exists() or path.stat().st_size == 0:
+        return 0
+    if path.suffix.lower() == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            return len(data)
+        return 1 if data else 0
+    with path.open(encoding="utf-8", newline="") as fh:
+        rows = list(csv.reader(fh))
+    if not rows:
+        return 0
+    # первая строка — заголовок
+    return max(0, len(rows) - 1)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        out.unlink()
 
     fmt = "json" if out.suffix.lower() == ".json" else "csv"
     settings = get_project_settings()
@@ -83,7 +103,16 @@ def main(argv: list[str] | None = None) -> int:
     if not out.exists():
         print(f"Output file was not created: {out}", file=sys.stderr)
         return 1
-    print(f"Saved: {out}")
+
+    n = count_records(out)
+    if n == 0:
+        print(
+            f"No items scraped — empty result written to {out}",
+            file=sys.stderr,
+        )
+        return 1
+
+    print(f"Saved: {out} ({n} items)")
     return 0
 
 

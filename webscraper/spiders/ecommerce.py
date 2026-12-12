@@ -45,6 +45,11 @@ class EcommerceSpider(scrapy.Spider):
             errback=self.errback,
         )
 
+    async def start(self):
+        # Scrapy 2.13+: start() вместо start_requests; в 2.20 start_requests уже не зовут
+        for request in self.start_requests():
+            yield request
+
     def errback(self, failure):
         self.logger.error("Request failed: %s", failure)
 

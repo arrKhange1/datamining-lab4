@@ -1,5 +1,7 @@
 BOT_NAME = "webscraper"
 
+LOGSTATS_INTERVAL = 5  # секунд
+
 SPIDER_MODULES = ["webscraper.spiders"]
 NEWSPIDER_MODULE = "webscraper.spiders"
 
