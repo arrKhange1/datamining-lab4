@@ -26,16 +26,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Keywords for news spider (comma-separated)",
     )
     parser.add_argument(
-        "--days",
-        type=int,
-        default=7,
-        help="Days back for news",
-    )
-    parser.add_argument(
-        "--category",
-        help="Category for ecommerce spider",
-    )
-    parser.add_argument(
         "--stores",
         help="Stores for ecommerce (comma-separated)",
     )
@@ -89,13 +79,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.spider == "news":
         from webscraper.spiders.news import NewsSpider
 
-        process.crawl(NewsSpider, keywords=args.keywords, days=args.days)
+        process.crawl(NewsSpider, keywords=args.keywords)
     else:
         from webscraper.spiders.ecommerce import EcommerceSpider
 
         process.crawl(
             EcommerceSpider,
-            category=args.category or "",
             stores=args.stores or "",
         )
 

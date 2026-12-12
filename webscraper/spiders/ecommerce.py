@@ -26,9 +26,8 @@ class EcommerceSpider(scrapy.Spider):
         "CLOSESPIDER_ITEMCOUNT": 120,
     }
 
-    def __init__(self, category="", stores="", *args, **kwargs):
+    def __init__(self, stores="", *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.category = (category or "").strip().lower()
         self.stores = [s.strip() for s in stores.split(",") if s.strip()] if stores else ["books.toscrape.com"]
 
     def start_requests(self):

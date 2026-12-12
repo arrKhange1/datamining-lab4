@@ -13,10 +13,9 @@ class NewsSpider(scrapy.Spider):
     name = "news"
     allowed_domains = ["quotes.toscrape.com"]
 
-    def __init__(self, keywords=None, days=7, *args, **kwargs):
+    def __init__(self, keywords=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.keywords = [k.strip().lower() for k in keywords.split(",")] if keywords else []
-        self.days = int(days) if days else 7
 
     def start_requests(self):
         yield scrapy.Request(
@@ -50,7 +49,7 @@ class NewsSpider(scrapy.Spider):
 
             yield NewsItem(
                 title=title,
-                date=f"days_back<={self.days}",
+                date="",
                 url=url,
                 summary=f"{author}: {summary}" if author else summary,
                 source="quotes.toscrape.com",

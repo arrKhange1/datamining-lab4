@@ -17,14 +17,14 @@ playwright install chromium
 Новости (SSR, ≥100 записей):
 
 ```bash
-python run_spider.py --spider news --keywords "life,love" --days 7 --output output/news.json
+python run_spider.py --spider news --keywords "life,love" --output output/news.json
 python run_spider.py --spider news --output output/news.csv
 ```
 
 Товары (Playwright, ≥100 записей):
 
 ```bash
-python run_spider.py --spider ecommerce --category "books" --stores "books.toscrape.com" --output output/prices.csv
+python run_spider.py --spider ecommerce --stores "books.toscrape.com" --output output/prices.csv
 python run_spider.py --spider ecommerce --output output/prices.json
 ```
 
