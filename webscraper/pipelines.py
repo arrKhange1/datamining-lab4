@@ -8,7 +8,7 @@ class CleaningPipeline:
 
     TEXT_FIELDS = ("title", "summary", "store", "source")
 
-    def process_item(self, item, spider):
+    def process_item(self, item):
         adapter = ItemAdapter(item)
 
         for field in self.TEXT_FIELDS:
@@ -33,7 +33,7 @@ class ValidationPipeline:
 
     REQUIRED = ("title", "url")
 
-    def process_item(self, item, spider):
+    def process_item(self, item):
         adapter = ItemAdapter(item)
         for field in self.REQUIRED:
             if not adapter.get(field):
@@ -47,7 +47,7 @@ class DuplicationPipeline:
     def __init__(self):
         self.seen_urls = set()
 
-    def process_item(self, item, spider):
+    def process_item(self, item):
         adapter = ItemAdapter(item)
         url = adapter.get("url")
         if url in self.seen_urls:
